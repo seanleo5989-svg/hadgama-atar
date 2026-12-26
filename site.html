@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' data: blob:; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>הדגמה פרטית</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#12237c;color:#fff;font:18px/1.5 "Segoe UI",Arial,sans-serif;text-align:center}
+main{width:min(340px,100%)}h1{font-size:1.7rem;line-height:1.25;margin:0 0 6px}p{margin:0 0 22px;color:#dfe6ff}label{display:block;margin-bottom:8px}
+input{width:100%;height:68px;border:2px solid #8fa3dc;border-radius:16px;background:#fff;color:#0b1440;font:700 34px/1 "Segoe UI",Arial,sans-serif;letter-spacing:.35em;text-align:center;direction:ltr}
+button{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:16px;background:#fff;color:#0b1440;font:700 20px/1 "Segoe UI",Arial,sans-serif;cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #ffd45e;outline-offset:3px}#m{min-height:3em;margin:16px 0 0}
+</style></head><body><main><h1>הדגמה פרטית</h1><p>הקלידו את הקוד שקיבלתם.</p>
+<form id="f"><label for="c">קוד בן 4 ספרות</label><input id="c" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required><button id="b">לפתיחה</button></form><div id="m" role="status"></div></main>
+<script>(function () {
+  var $ = function (i) { return document.getElementById(i); }, say = function (t) { $('m').textContent = t; }, S = 'rm-door', kept = '', file = null; try { kept = sessionStorage.getItem(S) || ''; } catch (e) {}
+  var hash = location.hash.slice(1), secret = /^[0-9a-f]{32}$/.test(hash) ? hash : kept.split(':')[0];
+  function load() { return file || (file = fetch('s.bin').then(function (r) { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).catch(function () { file = null; throw new Error('net'); })); }
+  async function open(code) { $('b').disabled = true; say('פותחים. זה לוקח כמה שניות.');
+    try { var d = await load(), raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret + ':' + code), 'PBKDF2', false, ['deriveKey']), key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: d.slice(0, 16), iterations: 300000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      var html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, key, d.slice(28))); try { sessionStorage.setItem(S, secret + ':' + code); } catch (e) {} document.open(); document.write(html); document.close();
+    } catch (x) { $('b').disabled = false; say(x.message === 'net' ? 'אין חיבור לאינטרנט. נסו שוב.' : 'הקוד לא נכון. נסו שוב.'); $('c').select(); } }
+  if (!/^[0-9a-f]{32}$/.test(secret)) { say('הקישור לא שלם. בקשו אותו שוב, ולחצו עליו מתוך ההודעה.'); $('b').disabled = true; } else if (kept.split(':')[0] === secret && kept.split(':')[1]) open(kept.split(':')[1]); else load().catch(function () {});
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); if (!$('b').disabled) open($('c').value.trim()); });
+})();</script></body></html>
